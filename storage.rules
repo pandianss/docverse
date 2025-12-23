@@ -1,0 +1,10 @@
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /original_pdfs/{allPaths=**} {
+      allow read, write: if true; // TODO: Lock down for production
+    }
+    match /previews/{allPaths=**} {
+      allow read: if true;
+    }
+  }
+}

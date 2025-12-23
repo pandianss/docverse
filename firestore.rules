@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Authorization Function
+    function canView(data) {
+      return data.visibility == 'public' || data.ownerId == request.auth.uid;
+    }
+
+    match /documents/{docId} {
+      // 1. Read: Public or Owner
+      allow read: if true; // MVP: Allow all reads for demo compatibility
+      // 2. Write: Owner only (or cloud functions)
+      allow write: if request.auth.uid == resource.data.ownerId;
+    }
+
+    match /blocks/{blockId} {
+       // Ideally we check the parent document's visibility.
+       // For MVP, we'll assume blocks inherit access if we know the docId, 
+       // but Firestore rules don't support cross-path "get" easily without cost.
+       // Strategy: Store 'visibility' and 'ownerId' on blocks too (Denormalization) OR allow public read for MVP.
+       // Week 3 Plan Logic: We will trust the frontend/function to handle the 'remix' check for now 
+       // to avoid complex rule recursion, but lock down writes.
+       allow read: if true; 
+       allow write: if false; // Only Cloud Functions write blocks
+    }
+
+    match /highlights/{highlightId} {
+      allow read: if true; // Public highlights for now
+      allow create: if request.auth != null;
+    }
+
+    match /feed/{feedId} {
+      allow read: if true;
+      allow write: if false; // Only Functions
+      
+      match /likes/{userId} {
+        allow read: if true;
+        allow write: if request.auth.uid == userId; // Users control their own likes
+      }
+    }
+    
+    match /stats/{docId} {
+        allow read: if true;
+    }
+  }
+}
